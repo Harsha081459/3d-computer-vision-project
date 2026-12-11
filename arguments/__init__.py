@@ -106,6 +106,7 @@ class OptimizationParams(ParamGroup):
         self.reg_iso_delta = 0.05
         self.reg_iso_tol = 0.0          # L_iso ignores relative stretch up to this value (post hoc: A3t uses 0.2)
         self.reg_part_aware = False     # L_iso only on edges whose two Gaussians share a dominant bone
+        self.reg_detach_geom = False    # L_iso / L_vol cannot move canonical positions, only the skinning-weight offsets
         self.reg_every = 1
         self.reg_from_iter = 0
         self.beta_lr = 0.001

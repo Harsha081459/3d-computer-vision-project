@@ -135,7 +135,7 @@ def test_cape_layout_and_truth(cape):
 
 # ---------------- aggregate: TA3 verdict, CAPE kept out of the averages ----------------
 
-def _write(out, ds, name, psnr, jc, tear, beta=None):
+def _write(out, ds, name, psnr, jc, tear, beta=None, stray=None):
     d = out / ds / name
     d.mkdir(parents=True)
     json.dump({"psnr": psnr, "ssim": 0.96, "lpips_x1000": 30.0, "tag": ""}, open(d / "metrics_test_1200.json", "w"))
@@ -143,6 +143,9 @@ def _write(out, ds, name, psnr, jc, tear, beta=None):
     if beta is not None:
         em["beta"] = {"mean": beta, "region_mean": {"l_elbow": beta, "l_knee": beta}}
     json.dump(em, open(d / "eval_motion.json", "w"))
+    if stray is not None:
+        json.dump({k: stray for k in ("stray2", "stray3", "stray5", "p95_cm", "p99_cm", "mean_cm")},
+                  open(d / "eval_stray.json", "w"))
 
 
 @pytest.mark.parametrize("learned_better", [True, False])
@@ -190,3 +193,45 @@ def test_aggregate_matched_reruns_decide(tmp_path):
     assert json.load(open(res / "decisions.json"))["beta"] == "fixed"
     t2 = md.split("### T2")[1].split("###")[0]
     assert "1.300" not in t2
+
+
+# ---------------- accuracy check (results/ta/prereg_accuracy.md) ----------------
+
+def test_accuracy_variants_registered():
+    from tools import run_experiments as rx
+    for v in ("A6fd", "A6fl"):
+        assert rx.VARIANTS[v] == rx.VARIANTS["A6"] and v in rx.POST_HOC
+        assert rx.VARIANT_ARGS[v].startswith(rx.VARIANT_ARGS["A6ft"] + " ")
+    assert rx.VARIANT_ARGS["A6fd"].endswith("--reg_detach_geom")
+    assert rx.VARIANT_ARGS["A6fl"].endswith("--reg_from_iter 1000")
+
+
+@pytest.mark.parametrize("psr_psnr,adopted", [(31.55, True), (31.45, False)])
+def test_aggregate_accuracy_rule(tmp_path, psr_psnr, adopted):
+    """A6fd passes stage 1 (3/3 below A6ft, mean within half the gap to B0, tear below half of B0's); A6fl misses the
+    joint-CD limit. A6fd replaces A6ft only if the confirmation holds, here decided by the People-Snapshot PSNR."""
+    pytest.importorskip("pandas"); pytest.importorskip("matplotlib")
+    out = tmp_path / "output"
+    for i in range(6):
+        s = f"subj{i}"
+        _write(out, "synthetic", f"B0_{s}_s0", 33.0, 1.20, 0.015, stray=0.02)
+        _write(out, "synthetic", f"A6_{s}_s0", 33.0, 1.40, 0.003, beta=0.3, stray=0.05)
+        _write(out, "synthetic", f"A6f_{s}_s0", 33.0, 1.35, 0.003, beta=0.5, stray=0.05)
+        _write(out, "synthetic", f"A6ft_{s}_s0", 33.0, 1.30, 0.002, beta=0.5, stray=0.04)
+        _write(out, "synthetic", f"A6fd_{s}_s0", 33.0, 1.24, 0.003, beta=0.5, stray=0.03)
+        _write(out, "synthetic", f"A6fl_{s}_s0", 33.0, 1.27, 0.003, beta=0.5, stray=0.03)
+    for v, jc, tear in (("B0", 1.61, 0.016), ("A6ft", 1.72, 0.003), ("A6fd", 1.70, 0.003), ("A6fl", 1.71, 0.003)):
+        _write(out, "synthetic", f"{v}_cape0_s0", 29.0, jc, tear)
+    for s in ("male-3-casual", "female-3-casual"):
+        for v, psnr, tear in (("B0", 31.5, 0.02), ("A6ft", 31.6, 0.003), ("A6fd", psr_psnr, 0.003), ("A6fl", 31.6, 0.003)):
+            _write(out, "psr", f"{v}_{s}_s0", psnr, float("nan"), tear)
+    res = tmp_path / "results"
+    subprocess.run([sys.executable, "tools/aggregate.py", "--output", str(out), "--results", str(res)],
+                   cwd=ROOT, check=True, capture_output=True)
+    md = open(res / "tables.md", encoding="utf-8").read()
+    dec = json.load(open(res / "decisions.json"))
+    assert "A6fd: lower than A6ft on 3/3 old subjects, mean joint CD 1.240 (limit 1.250)" in md
+    assert "A6fl: lower than A6ft on 3/3 old subjects, mean joint CD 1.270 (limit 1.250)" in md
+    assert dec["accuracy_check"]["stage1_passed"] == ["A6fd"] and dec["accuracy_check"]["chosen"] == "A6fd"
+    assert dec["accuracy_check"]["adopted"] is adopted
+    assert dec["final_method"] == ("A6fd" if adopted else "A6ft")

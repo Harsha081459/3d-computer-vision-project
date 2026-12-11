@@ -15,13 +15,14 @@ import re
 import numpy as np
 import pandas as pd
 
-ORDER = ["B0", "B1", "A1", "A2", "A3", "A3n", "A4", "A6", "A7", "A3v", "A3p", "A6p", "A3t", "A6f", "A6t", "A6ft"]
+ORDER = ["B0", "B1", "A1", "A2", "A3", "A3n", "A4", "A6", "A7", "A3v", "A3p", "A6p", "A3t", "A6f", "A6t", "A6ft", "A6fd", "A6fl"]
 NAMES = {"B0": "GauHuman (LBS)", "B1": "Quat. avg. [2509.11411]", "A1": "DQS (C1)", "A2": "LBS + iso@train",
          "A3": "LBS + iso@AMASS (C3)", "A3n": "LBS + iso@noise", "A4": "DQS + iso@AMASS", "A6": "Full (C1+C2+C3)",
          "A7": "Full, reg@train", "A3v": "A3 + vol (post hoc)",
          "A3p": "A3, part-aware iso (post hoc)", "A6p": "Full, part-aware iso (post hoc)",
          "A3t": "A3, iso with 20% tolerance (post hoc)", "A6f": "Full, beta fixed at 0.5 (post hoc)",
-         "A6t": "Full, iso with 20% tolerance (post hoc)", "A6ft": "Full, fixed beta + tolerance (post hoc)"}
+         "A6t": "Full, iso with 20% tolerance (post hoc)", "A6ft": "Full, fixed beta + tolerance (post hoc)",
+         "A6fd": "A6ft, reg. off the geometry (post hoc)", "A6fl": "A6ft, reg. from iter. 1000 (post hoc)"}
 OLD_SUBJECTS, NEW_SUBJECTS = ["subj0", "subj1", "subj2"], ["subj3", "subj4", "subj5"]
 TEAR_MARGIN = 0.0005    # TA3 rule: learned beta may tear at most 0.05 percentage points more (tear is a fraction)
 MATCHED_TAG = "-lab"    # re-runs on the lab GPU; TA3 and job B use them in place of the original run (see matched())
@@ -270,6 +271,77 @@ def tolerance_section(df, beta_verdict):
     return md, final
 
 
+ACC_CANDIDATES = ("A6fd", "A6fl")
+
+
+def accuracy_section(df, final):
+    """Rule in results/ta/prereg_accuracy.md (written 11 Dec, before the runs): can a candidate keep A6ft's tear rate
+    and remove at least half of its joint-Chamfer gap to B0? Returns (markdown, decision dict or None)."""
+    if final != "A6ft" or not df.variant.isin(ACC_CANDIDATES).any():
+        return "", None
+    syn = df[(df.dataset == "synthetic") & (df.tag == "")]
+    jc, tear = "E4_joint_chamfer", "E5_tear"
+    b0_jc, ft_jc = _mean(syn, "synthetic", "B0", jc, OLD_SUBJECTS), _mean(syn, "synthetic", "A6ft", jc, OLD_SUBJECTS)
+    jc_max = b0_jc + 0.5 * (ft_jc - b0_jc)
+    lines = ["### Accuracy check: A6ft with the regulariser kept off the geometry (A6fd) or started late (A6fl)", "",
+             "| Variant | subj0 | subj1 | subj2 | mean joint CD (cm) | mean tear % | off-surface % | new subjects lower | "
+             "new tear % | CAPE joint CD | CAPE tear % | psr PSNR | psr tear % |", "|---" * 13 + "|"]
+    passed, rows = [], {}
+    for v in ("B0", "A6ft") + ACC_CANDIDATES:
+        per = [_val(syn, "synthetic", v, s, jc) for s in OLD_SUBJECTS]
+        new = [_val(syn, "synthetic", v, s, jc) for s in NEW_SUBJECTS]
+        r = {"per": per, "jc": _mean(syn, "synthetic", v, jc, OLD_SUBJECTS), "tear": _mean(syn, "synthetic", v, tear, OLD_SUBJECTS),
+             "stray": _mean(syn, "synthetic", v, "stray_stray3", OLD_SUBJECTS), "new": new,
+             "new_tear": _mean(syn, "synthetic", v, tear, NEW_SUBJECTS),
+             "cape_jc": _mean(syn, "synthetic", v, jc, ["cape0"]), "cape_tear": _mean(syn, "synthetic", v, tear, ["cape0"]),
+             "psnr": _mean(df[df.tag == ""], "psr", v, "test_psnr"), "psr_tear": _mean(df[df.tag == ""], "psr", v, tear)}
+        rows[v] = r
+    ft, b0 = rows["A6ft"], rows["B0"]
+    for v, r in rows.items():
+        wins_new = sum(int(a < b) for a, b in zip(r["new"], ft["new"])) if v in ACC_CANDIDATES else None
+        r["wins_new"] = wins_new
+        lines.append(f"| {v} | " + " | ".join(fmt(x, nd=3) for x in r["per"]) + f" | {fmt(r['jc'], nd=3)} | "
+                     f"{fmt(100 * r['tear'], nd=3)} | {fmt(100 * r['stray'], nd=2)} | {'–' if wins_new is None else f'{wins_new}/3'} | "
+                     f"{fmt(100 * r['new_tear'], nd=3)} | {fmt(r['cape_jc'], nd=3)} | {fmt(100 * r['cape_tear'], nd=3)} | "
+                     f"{fmt(r['psnr'], nd=2)} | {fmt(100 * r['psr_tear'], nd=3)} |")
+    notes = []
+    for v in ACC_CANDIDATES:
+        r = rows[v]
+        if np.isnan(r["per"]).any() or np.isnan(r["tear"]):
+            notes.append(f"{v}: old-subject runs missing.")
+            continue
+        wins = sum(int(a < b) for a, b in zip(r["per"], ft["per"]))
+        ok = wins == 3 and r["jc"] <= jc_max and r["tear"] <= 0.5 * b0["tear"]
+        notes.append(f"{v}: lower than A6ft on {wins}/3 old subjects, mean joint CD {r['jc']:.3f} (limit {jc_max:.3f}), "
+                     f"mean tear {100 * r['tear']:.3f}% (limit {50 * b0['tear']:.3f}%): stage 1 {'passed' if ok else 'failed'}.")
+        if ok:
+            passed.append(v)
+    chosen = min(passed, key=lambda v: rows[v]["jc"]) if passed else None
+    dec = {"stage1_passed": passed, "chosen": chosen, "adopted": False}
+    if chosen:
+        r = rows[chosen]
+        checks = {
+            "new subjects": (r["wins_new"] >= 2 and r["new_tear"] <= 0.5 * b0["new_tear"],
+                             f"{r['wins_new']}/3 lower, tear {100 * r['new_tear']:.3f}% (limit {50 * b0['new_tear']:.3f}%)"),
+            "CAPE": (r["cape_jc"] < ft["cape_jc"] and r["cape_tear"] <= 0.5 * b0["cape_tear"],
+                     f"joint CD {r['cape_jc']:.3f} vs A6ft {ft['cape_jc']:.3f}, tear {100 * r['cape_tear']:.3f}% "
+                     f"(limit {50 * b0['cape_tear']:.3f}%)"),
+            "People-Snapshot": (r["psnr"] >= ft["psnr"] - 0.1 and r["psr_tear"] <= 0.5 * b0["psr_tear"],
+                                f"PSNR {r['psnr']:.2f} (limit {ft['psnr'] - 0.1:.2f}), tear {100 * r['psr_tear']:.3f}% "
+                                f"(limit {50 * b0['psr_tear']:.3f}%)")}
+        missing = [k for k, (_, why) in checks.items() if "nan" in why]
+        if missing:
+            notes.append(f"Chosen: {chosen}. Confirmation not complete ({', '.join(missing)} missing).")
+            dec["adopted"] = None
+        else:
+            for k, (ok, why) in checks.items():
+                notes.append(f"{chosen} on {k}: {why}: {'passed' if ok else 'failed'}.")
+            dec["adopted"] = all(ok for ok, _ in checks.values())
+    verdict = (f"**{chosen} replaces A6ft as the final method** (post hoc, rule fixed before the runs)." if dec["adopted"]
+               else "**A6ft stays the final method.**" if dec["adopted"] is False else "**Not decided yet.**")
+    return "\n".join(lines) + "\n\n" + "\n".join(f"- {n}" for n in notes) + f"\n\n{verdict}\n", dec
+
+
 def cape_section(df):
     """TA question 1: one subject with clothed (non-SMPL) ground truth; kept out of every average."""
     d = df[df.subject.str.startswith("cape") & (df.seed == 0) & (df.tag == "")]
@@ -399,16 +471,19 @@ def main():
     md4 = seeds_table(main_df)
     md_ta3, beta_verdict = ta3_section(df)
     md_tol, final = tolerance_section(df, beta_verdict)
+    md_acc, acc = accuracy_section(df, final)
+    if acc and acc["adopted"]:
+        final = acc["chosen"]
     md_cape = cape_section(df)
     md_amass = amass_section(df, final)
     figs = plots(main_df, os.path.join(a.results, "figures"))
     with open(os.path.join(a.results, "tables.md"), "w", encoding="utf-8") as f:
         f.write("# Results (auto-generated by tools/aggregate.py)\n\n" + md1 + "\n" + md2 + "\n" + md3 + "\n" + md4)
-        for md in (md_ta3, md_tol, md_cape, md_amass):
+        for md in (md_ta3, md_tol, md_acc, md_cape, md_amass):
             if md:
                 f.write("\n" + md)
         f.write("\nFigures: " + ", ".join(os.path.basename(p) for p in figs) + "\n")
-    json.dump({"beta": beta_verdict, "final_method": final}, open(os.path.join(a.results, "decisions.json"), "w"), indent=1)
+    json.dump({"beta": beta_verdict, "final_method": final, **({"accuracy_check": acc} if acc else {})}, open(os.path.join(a.results, "decisions.json"), "w"), indent=1)
     with open(os.path.join(a.results, "tables.tex"), "w", encoding="utf-8") as f:
         f.write("% T1\n" + tex1 + "\n% T2\n" + tex2)
     print(open(os.path.join(a.results, "tables.md"), encoding="utf-8").read())
