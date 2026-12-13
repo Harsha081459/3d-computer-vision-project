@@ -73,7 +73,7 @@ one pose set, or one ZJU-MoCap subject; every one of the 28 lines goes down.}\la
 Chamfer distance (Sec.~VII of the main report). The off-surface share of the post-hoc runs does not depend on the 3\,cm
 threshold: 7.3 / 2.3 / 0.1\% of B0's Gaussians lie more than 2 / 3 / 5\,cm from the true surface, against 13.6 / 5.8 /
 1.0\% for A3 and 13.6 / 5.6 / 0.9\% for A6 (\texttt{results/synthetic\_posthoc/}, \texttt{tools/eval\_stray.py}).
-\Cref{fig:posthoc} shows the post-hoc runs of the main report's Table~IV: weakening $\mathcal L_\mathrm{iso}$ moves along a
+\Cref{fig:posthoc} shows the post-hoc runs of Sec.~VII of the main report: weakening $\mathcal L_\mathrm{iso}$ moves along a
 trade-off curve, and the 20\% tolerance (A3t) lies below it. \Cref{tab:posthocfull} lists all of them.
 \begin{figure}[!tbp]\centering
 \includegraphics[width=\linewidth]{figs/fig_tradeoff.pdf}
@@ -83,7 +83,7 @@ trade-off curve, and the 20\% tolerance (A3t) lies below it. \Cref{tab:posthocfu
 
 \section{Joint Sweeps and Motion Robustness}
 \Cref{fig:twist} measures Prop.~1 of the main report on the trained synthetic avatars rather than the toy limb: each joint is
-swept from $0$ to $180^\circ$ and we average $|\det M|$ over the Gaussians near it.
+twisted from $0$ to $180^\circ$ or bent to $150^\circ$, and we average $|\det M|$ over the Gaussians near it.
 \begin{figure}[!tbp]\centering
 \includegraphics[width=0.49\linewidth]{figs/l_elbow_twist.png}\hfill
 \includegraphics[width=0.49\linewidth]{figs/l_elbow_bend.png}\\[1mm]
@@ -111,7 +111,7 @@ $0.1\times$ loss weight, and B0 (no loss). A3t keeps A3's tear rate with less 3D
 measured on the test motions; none was chosen from them for the main results.}\label{fig:posthoc}
 \end{figure}
 \begin{table}[!tbp]\centering\small\setlength{\tabcolsep}{4pt}
-\caption{All post-hoc runs (3 synthetic subjects, seed 0, RTX 4050); columns as in Table~IV of the main report.}\label{tab:posthocfull}
+\caption{All post-hoc runs (3 synthetic subjects, seed 0, RTX 4050); Off-surface: Gaussians more than 3\,cm from the true surface.}\label{tab:posthocfull}
 \begin{tabular}{lcccc}\toprule
  & PSNR$\uparrow$ & Tear$\downarrow$ & CD$_\mathrm{jnt}\downarrow$ & Off-surface$\downarrow$\\\midrule
 \tableinput{posthoc_table_full.tex}\bottomrule
@@ -120,7 +120,8 @@ measured on the test motions; none was chosen from them for the main results.}\l
 \section{Sensitivity}\label{app:sens}
 On synthetic subject 0, scaling both $\lambda$ by $\{0.1,1,10\}$ gives median drift 0.032 / 0.026 / 0.021, a tear
 rate of 0.60 / 0.25 / 0.15\% and a joint Chamfer of 1.28 / 1.41 / 1.59\,cm (B0: 1.44\% and 1.25\,cm); $k\in\{4,16\}$
-and starting $\beta$ at a logit of $-4$ change it by less than 0.002. The sweep's motion metrics turned out to use the
+and starting $\beta$ at a logit of $-4$ change it by less than 0.002. We start at $\beta=\tfrac12$ because, in a smoke test before any real run, the
+sigmoid gradient at $-4$ was too small for $\beta$ to move. The sweep's motion metrics turned out to use the
 test motions, so it was used \emph{only} as a sensitivity analysis; the $\lambda$ values stayed at the
 defaults chosen beforehand.
 
@@ -139,16 +140,16 @@ These are the per-subject numbers behind Sec.~VIII of the main report. The decis
 \texttt{results/ta/decisions.json} records the verdicts, and \texttt{results/ta/tables.md} is the full generated table.
 
 \subsection{Learning the Blend}
-A6f holds $\beta$ at $\tfrac12$. A6 was first trained on an RTX 4060 Ti and A6f on the lab GPU, and that change of
-hardware moves joint Chamfer by up to 0.05\,cm, which is the size of the gap. The first reading, mixing the two GPUs,
-has A6 lower on 2 of 3 original subjects and on all 3 new ones. A6 was then retrained on the lab GPU (run tag
-\texttt{-lab}); that matched reading decides, and it is the table below. A6 is lower on 1 of 3 original subjects and
-on all 3 new ones. Mean tear rate: 0.04 points lower for A6, inside the allowed 0.05. The rule requires all 3 original
-subjects, so learning $\beta$ is not needed. The same comparison with the 20\% tolerance, A6t against A6ft, is 1 of 3
-and 3 of 3. $\beta$ stayed at 0.500 in every region of all 20 fixed-beta runs.
+A6f holds $\beta$ at $\tfrac12$. A6 was first trained five days earlier from an older code version; a retrain alone
+moves joint Chamfer by about 0.026\,cm, the size of the gap to A6f. The first reading, mixing those two trainings, has
+A6 lower on 2 of 3 original subjects and on all 3 new ones. A6 was then retrained with the same code and GPU as A6f
+(run tag \texttt{-lab}); that matched reading decides, and it is the table below. A6 is lower on 1 of 3 original
+subjects and on all 3 new ones. Mean tear rate: 0.04 points lower for A6, inside the allowed 0.05. The rule requires
+all 3 original subjects, so learning $\beta$ is not needed. The same comparison with the 20\% tolerance, A6t against
+A6ft, is 1 of 3 and 3 of 3. $\beta$ stayed at 0.500 in every region of all 20 fixed-beta runs.
 
 \begin{table}[!tbp]\centering\small\setlength{\tabcolsep}{3.5pt}
-\caption{Joint Chamfer (cm) of learned $\beta$ (A6, retrained on the same GPU) against $\beta=\tfrac12$ (A6f).
+\caption{Joint Chamfer (cm) of learned $\beta$ (A6, retrained with the same code and GPU) against $\beta=\tfrac12$ (A6f).
 Negative means learning is closer to the true surface.}\label{tab:ta3}
 \begin{tabular}{lcccc}\toprule
 Subject & A6 & A6f & difference & tears, A6 / A6f (\%)\\\midrule
@@ -160,14 +161,14 @@ subj4 & 1.344 & 1.360 & $-0.016$ & 0.18 / 0.20\\
 subj5 & 1.369 & 1.378 & $-0.009$ & 0.25 / 0.27\\\bottomrule
 \end{tabular}\end{table}
 
-On People-Snapshot (refined poses, mean of 4 subjects, seed 0; A6 is the lab-GPU re-run) the fixed blend matches or
+On People-Snapshot (refined poses, mean of 4 subjects, seed 0; A6 is the matched re-run) the fixed blend matches or
 beats the learned one. \fm\ is best on both PSNR and tears.
 
 \begin{table}[!tbp]\centering\small\setlength{\tabcolsep}{4pt}
 \caption{People-Snapshot, the variants of the blend check.}\label{tab:ta3real}
 \begin{tabular}{lcccc}\toprule
  & PSNR & tears (\%) & drift & $V_{180}$\\\midrule
-B0 & 31.52 & 1.99 & 0.050 & 0.26\\
+B0 & 31.52 & 1.99 & 0.049 & 0.26\\
 A6 & 31.48 & 0.32 & 0.028 & 0.56\\
 A6f & 31.56 & 0.37 & 0.028 & 0.52\\
 A6t & 31.53 & 0.24 & 0.041 & 0.65\\
@@ -178,6 +179,24 @@ A6t & 31.53 & 0.24 & 0.041 & 0.65\\
 \fm\ against A6f is lower in joint Chamfer and in the off-surface share on all 3 original subjects, with a mean tear
 rate of 0.25\% against half of B0's 0.77\%. The same holds on the 3 new subjects (3 of 3; tear rate 0.79\% against half
 of B0's 1.58\%). The tolerance stays on, and \fm\ is the final method.
+
+\subsection{Where the Accuracy Cost Comes From}
+Rule in \texttt{results/ta/prereg\_accuracy.md}, written before any A6fd or A6fl run: a candidate must beat \fm\ in
+joint Chamfer on all 3 original subjects, keep mean joint Chamfer at most halfway from B0 to \fm\ (limit 1.255\,cm),
+and keep mean tear at most half of B0's (0.771\%). Confirmation needs the new subjects, CAPE and People-Snapshot.
+A6fd is \fm\ with the regulariser detached from canonical positions; A6fl starts the regulariser at iteration 1000.
+Neither passes stage~1. A6fd removes most of the joint cost and most of the tear win; A6fl barely moves either.
+\Cref{tab:accfix}: the tear gain and the accuracy cost come from the regulariser moving canonical Gaussians.
+\begin{table}[!tbp]\centering\scriptsize\setlength{\tabcolsep}{2.0pt}
+\caption{Accuracy check: original synthetic subjects (seed 0) and confirmation means.
+Off-surface: share of Gaussians more than 3\,cm from the true surface.}\label{tab:accfix}
+\begin{tabular}{lccccccc}\toprule
+ & CD$_\mathrm{jnt}$ & tear & off (\%) & new wins & CAPE CD & psr PSNR & psr tear\\\midrule
+B0 & 1.212 & 1.54 & 2.33 & -- & 1.611 & 31.52 & 1.99\\
+\fm & 1.298 & 0.25 & 3.48 & -- & 1.719 & 31.62 & 0.24\\
+A6fd & 1.221 & 1.04 & 2.55 & 3/3 & 1.560 & 31.47 & 0.79\\
+A6fl & 1.288 & 0.43 & 2.83 & 3/3 & 1.661 & 31.60 & 0.33\\\bottomrule
+\end{tabular}\end{table}
 
 Over 3 seeds the tolerance already pays on A3, which is the comparison the main report quotes. Synthetic subjects:
 B0 has joint Chamfer $1.201\pm0.011$ and a tear rate of 1.53\%; A3 has $1.341\pm0.005$; A3t has $1.274\pm0.005$, a
@@ -260,5 +279,39 @@ the fixed blend without the tolerance (A6f).}\label{fig:ta2joints}
 \caption{Zoom on the Gaussians B0 tears in that frame. The arm lies against the torso, and every method tears
 there.}\label{fig:ta2zoom}
 \end{figure}
+
+
+\section{The Volume Floor of the Blend (Prop.~3)}\label{app:floor}
+\textbf{Proof.} Take the two bones of Prop.~1 with relative rotation $\theta\in[0,\pi]$ about $a$ and weights $(1-w,w)$.
+LBS, DQS and their blend all fix $a$ and act on the plane $a^\perp$ as multiplication by a complex number, so the singular
+values are $(1,s,s)$ with $s$ its modulus. For LBS the number is $\lambda=(1-w)+we^{i\theta}$. DQS blends half-angle
+quaternions, $b=(1-w)+we^{i\theta/2}$ (the sign rule keeps $\theta/2\le\pi/2$), and rotates by twice the argument of $b$,
+so its number is $u=b^2/|b|^2$. Multiply both by $e^{-i\theta/2}$ and write $c=\cos\tfrac\theta2\ge0$,
+$q=\sin\tfrac\theta2$:
+\begin{align*}
+\lambda e^{-i\theta/2}&=c+i(2w-1)q,\\
+b^2e^{-i\theta/2}&=2w(1-w)+c\,(w^2+(1-w)^2)+i(2w-1)q .
+\end{align*}
+Hence $\mathrm{Re}(\bar\lambda b^2)=c\,[2w(1-w)+c\,(w^2+(1-w)^2)]+(2w-1)^2q^2\ge0$. The cross term of
+$s^2=|(1-\beta)\lambda+\beta u|^2$ is therefore non-negative and
+$s^2\ge(1-\beta)^2|\lambda|^2+\beta^2=(1-\beta)^2\det M^\mathrm{LBS}+\beta^2$. At $w=\tfrac12$,
+$\lambda e^{-i\theta/2}=c$ and $ue^{-i\theta/2}=1$, so $s=(1-\beta)c+\beta$, which is $\beta$ at $\theta=\pi$. \hfill$\square$
+
+\textbf{Check on trained avatars.} The joint sweeps turn one joint at a time (elbows, knees, shoulders; twist to
+$180^\circ$, bend to $150^\circ$), so every Gaussian sees at most two different rotations. They had logged the smallest
+$|\det M|$ of any Gaussian near the joint before the proposition was written. \Cref{tab:floor} compares it with the
+prediction (\texttt{tools/volume\_floor.py}, \texttt{results/ta/volume\_floor.csv}). Every fixed-$\beta$ model stays on
+or above the floor, on synthetic, clothed and real subjects. Every learned-$\beta$ model falls below it, because
+some Gaussian near a joint gets a small $\beta(x)$. The floor does not cover several joints bending around the same
+Gaussian.
+\begin{table}[!tbp]\centering\small\setlength{\tabcolsep}{2.2pt}
+\caption{Smallest volume $|\det M|$ kept by any single Gaussian in the joint sweeps, over all runs of each kind.}\label{tab:floor}
+\begin{tabular}{lcccc}\toprule
+Skinning & runs & $180^\circ$ twist & $150^\circ$ bend & theory\\\midrule
+LBS (B0) & 25 & 0.0000 & 0.0670 & 0 / 0.0670\\
+learned $\beta$ (A6, A6t) & 34 & 0.0001 & 0.0692 & no floor\\
+$\beta=\tfrac12$ (A6f, \fm) & 22 & 0.2500 & 0.3962 & 0.2500 / 0.3962\\
+DQS (A1, A4) & 13 & 1.0000 & 1.0000 & 1 / 1\\\bottomrule
+\end{tabular}\end{table}
 
 \end{document}

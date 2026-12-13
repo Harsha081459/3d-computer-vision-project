@@ -202,8 +202,8 @@ def real_rows(df, variants, ds="psr"):
 
 
 def matched(df):
-    """Runs tagged MATCHED_TAG are re-runs on the GPU that trained the post-hoc variants; they replace the original
-    untagged run of the same experiment, so every TA3 / job B pair is trained on the same hardware."""
+    """Runs tagged MATCHED_TAG replace the original untagged run of the same experiment. Used so every TA3 / job B
+    pair is trained from the same code version and GPU (the original A6 was trained earlier from an older checkout)."""
     lab = df[df.tag == MATCHED_TAG]
     if lab.empty:
         return df, False
@@ -222,10 +222,10 @@ def ta3_section(df):
     syn, is_matched = matched(syn)
     if is_matched:
         md0, v0 = learned_vs_fixed(df[~df.subject.str.startswith("cape")], "A6", "A6f")
-        out += ["### TA3 as first run: original A6 (RTX 4060 Ti) vs A6f (lab GPU), not on matched hardware", "", md0]
+        out += ["### TA3 as first run: original A6 (older code) vs A6f, not on matched re-runs", "", md0]
     md, verdict = learned_vs_fixed(syn, "A6", "A6f")
     out += ["### TA3: learned beta (A6) vs beta fixed at 0.5 (A6f), synthetic, seed 0"
-            + (", same GPU (decides)" if is_matched else ""), "", md]
+            + (", same code and GPU (decides)" if is_matched else ""), "", md]
     if (syn.variant == "A6ft").any():
         md_t, _ = learned_vs_fixed(syn, "A6t", "A6ft")
         out += ["### TA3 with the 20% tolerance: A6t vs A6ft (secondary)", "", md_t]
@@ -233,7 +233,7 @@ def ta3_section(df):
     rr = real_rows(matched(df)[0], ["B0", "A6", "A6f", "A6t", "A6ft"])
     if rr:
         out += ["### TA3 on real video (People-Snapshot, refined poses, mean of 4 subjects, seed 0"
-                f"{'; A6 re-run on the lab GPU' if is_matched else ''})", "", rr]
+                f"{'; A6 is the matched re-run' if is_matched else ''})", "", rr]
     return "\n".join(out) + "\n", verdict
 
 

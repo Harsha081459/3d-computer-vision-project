@@ -91,6 +91,34 @@ def test_candy_wrapper_collapse():
     assert abs(volume_factor(dqs(W, G)[2]).item() - 1) < 1e-12
 
 
+@pytest.mark.parametrize("beta", [0.0, 0.25, 0.5, 1.0])
+@pytest.mark.parametrize("theta", [0.3, 1.0, math.pi / 2, 2.5, math.pi])
+def test_prop3_blend_det_closed_form(beta, theta):
+    """w = 1/2, any axis, any R1: M_beta = (1-beta) M_lbs + beta R_dqs has singular values (1, s, s) with
+    s = (1-beta) cos(theta/2) + beta, so det M_beta = s^2 >= beta^2 (1/4 at the fixed beta = 1/2)."""
+    for axis in torch.randn(5, 3, generator=GEN):
+        R1 = rand_rot(1)[0]
+        G = rigid(torch.stack([R1, R1 @ axis_angle(axis, theta)]), torch.randn(2, 3, generator=GEN))
+        M = blend(torch.tensor([[0.5, 0.5]]), G, torch.tensor([beta]))[2][0]
+        s = (1 - beta) * math.cos(theta / 2) + beta
+        assert abs(torch.linalg.det(M).item() - s * s) < 1e-10
+        assert torch.allclose(torch.linalg.svdvals(M).sort().values, torch.tensor(sorted([1.0, s, s])), atol=1e-8)
+
+
+@pytest.mark.parametrize("beta", [0.0, 0.3, 0.5, 0.9, 1.0])
+def test_prop3_volume_floor_any_weight(beta):
+    """For every weight and every angle up to 180 deg: det M_beta >= beta^2 + (1-beta)^2 det M_lbs >= beta^2."""
+    w = torch.linspace(0, 1, 101)
+    W = torch.stack([1 - w, w], 1)
+    for theta in torch.linspace(0, math.pi, 37).tolist():
+        axis = torch.randn(3, generator=GEN)
+        R1 = rand_rot(1)[0]
+        G = rigid(torch.stack([R1, R1 @ axis_angle(axis, theta)]), torch.randn(2, 3, generator=GEN))
+        d_lbs = torch.linalg.det(lbs(W, G)[2])
+        d_blend = torch.linalg.det(blend(W, G, torch.full_like(w, beta))[2])
+        assert (d_blend >= beta ** 2 + (1 - beta) ** 2 * d_lbs - 1e-10).all()
+
+
 # ---------------------------------------------------------------- Proposition 2 / DQS sanity
 
 def test_dqs_is_rigid_and_preserves_volume():

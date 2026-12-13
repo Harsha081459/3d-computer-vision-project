@@ -1,0 +1,16 @@
+# everything the CPU tests and the results notebook need (training: tools/setup_local_env.sh)
+torch
+numpy
+scipy
+opencv-python-headless
+imageio
+h5py
+plyfile
+pillow
+pandas
+matplotlib
+tqdm
+pytest
+nbformat
+nbclient
+ipykernel

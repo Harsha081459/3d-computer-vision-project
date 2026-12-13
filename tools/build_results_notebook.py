@@ -96,7 +96,7 @@ The avatar is more coherent but less accurate. *Off-surface* is the share of Gau
 surface. No loss is related to it, and the threshold was fixed before measuring. These runs were added after the planned
 study (post hoc): A3v adds the volume loss, A3p and A6p apply isometry only within one body part, `-iso0.1` and `-iso0.3`
 weaken the loss, and A3t ignores stretch below 20%. A3t keeps A3's tear rate with clearly less 3D error, but GauHuman (B0)
-stays the most accurate. One seed, synthetic data only."""),
+stays the most accurate. One seed here; the three-seed numbers for A3t are in supplement S7."""),
     CODE("""ph = pd.read_csv(os.path.join(ROOT, "results", "synthetic_posthoc", "all_runs.csv"))
 ph["id"] = ph.variant + ph.tag.fillna("")
 ph = ph[ph.stray_stray3.notna()]
@@ -130,7 +130,31 @@ for s, g in use[use.variant.isin(["A6", "A6f"])].groupby("subject"):
 t = pd.DataFrame(rows).sort_values("subject")
 print(f"A6 lower on {int(t['A6 lower'].sum())} of {len(t)} subjects")
 t.round(3)"""),
-    MD("""## 7. The volume formula, checked numerically
+    MD("""## 7. The final method, A6ft
+
+Blend fixed at β = 0.5 plus the 20% stretch tolerance. It was chosen by rules fixed before its runs, after the planned
+study, so it is post hoc. It was not run on ZJU-MoCap or on the original People-Snapshot poses. B0 stays the most
+accurate in 3D."""),
+    CODE("""new = pd.read_csv(os.path.join(ROOT, "results", "ta", "all_runs.csv"))
+new = new[(new.seed == 0) & new.tag.isna() & (new.variant == "A6ft")]
+rows = []
+for name, old, d in (("synthetic (3D ground truth)", syn, new[new.subject.isin(["subj0", "subj1", "subj2"])]),
+                     ("People-Snapshot, refined poses", psr, new[new.dataset == "psr"])):
+    for v, x in (("B0", old[old.variant == "B0"]), ("A6 (planned)", old[old.variant == "A6"]), ("A6ft (final)", d)):
+        rows.append({"test set": name, "method": v, "PSNR": x.test_psnr.mean(), "tears (%)": 100 * x.E5_tear.mean(),
+                     "joint Chamfer (cm)": x.E4_joint_chamfer.mean(), "volume kept, 180° twist": x.E6_twist180.mean()})
+pd.DataFrame(rows).set_index(["test set", "method"]).round(3)"""),
+    MD("""### Why keep the blend fixed? A volume floor (Prop. 3)
+
+Between two bones the blend keeps at least β² of every Gaussian's volume. At β = 0.5 the formula gives 0.250 at a 180°
+twist and 0.396 at a 150° bend. The table shows the **worst single Gaussian** over all trained models of each kind. A
+learned β has no such floor."""),
+    CODE("""fl = pd.read_csv(os.path.join(ROOT, "results", "ta", "volume_floor.csv"))
+kind = {"B0": "LBS (B0)", "A6": "learned β (A6, A6t)", "A6-lab": "learned β (A6, A6t)", "A6t": "learned β (A6, A6t)",
+        "A6f": "fixed β = 0.5 (A6f, A6ft)", "A6ft": "fixed β = 0.5 (A6f, A6ft)", "A1": "DQS (A1, A4)", "A4": "DQS (A1, A4)"}
+fl["skinning"] = fl.variant.map(kind)
+fl.groupby("skinning").agg(models=("run", "size"), worst_at_180_twist=("worst_twist", "min"), worst_at_150_bend=("worst_bend", "min")).round(4)"""),
+    MD("""## 8. The volume formula, checked numerically
 
 Linear blend skinning scales the volume of a Gaussian between two bones at angle θ by
 $1-2w(1-w)(1-\\cos\\theta)$. Dual-quaternion skinning keeps it at 1. This uses the repository's own skinning code."""),

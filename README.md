@@ -7,18 +7,20 @@ AID 836 (3D Computer Vision, IIIT Bangalore) final project, Problem Statement 2.
 ## At a glance
 Gaussian avatars look good in the poses of their training video, but tear apart in new ones. We train them at **poses the video never shows**, taken from a motion prior, without any images, and skin them so that joints keep their volume.
 
-| Test set | Tears, GauHuman | Tears, ours | | PSNR change |
-|---|---|---|---|---|
-| Synthetic, 3D ground truth | 1.54% | 0.28% | **5.5× fewer** | −0.09 dB |
-| People-Snapshot, refined poses | 1.99% | 0.34% | **5.8× fewer** | 0.00 dB |
-| People-Snapshot, original poses | 1.38% | 0.34% | **4.0× fewer** | 0.00 dB |
-| ZJU-MoCap | 1.27% | 0.24% | **5.3× fewer** | −0.02 dB |
+| Test set | Tears, GauHuman | Planned method (A6) | PSNR change | Final method (A6ft) | PSNR change |
+|---|---|---|---|---|---|
+| Synthetic, 3D ground truth | 1.54% | 0.28% (5.5× fewer) | −0.09 dB | **0.25% (6.1× fewer)** | −0.04 dB |
+| People-Snapshot, refined poses | 1.99% | 0.34% (5.8× fewer) | 0.00 dB | **0.24% (8.2× fewer)** | +0.10 dB |
+| People-Snapshot, original poses | 1.38% | 0.34% (4.0× fewer) | 0.00 dB | not run | |
+| ZJU-MoCap | 1.27% | 0.24% (5.3× fewer) | −0.02 dB | not run | |
+
+A6 is the method planned before any run. A6ft (blend fixed at β = ½, 20% stretch tolerance) was chosen afterwards by rules fixed before its runs, so its numbers are post hoc.
 
 ![Tear rate of all nine variants on four test sets](results/readme/tears.png)
 
 **The cost:** the avatar is more coherent but less accurate. Joint error rises by 0.15 cm, and 5.6% instead of 2.3% of the Gaussians sit more than 3 cm off the true surface. Tolerating 20% stretch (A3t) keeps the tear reduction and, over 3 seeds, removes 48% of that joint cost and 70% of the off-surface cost, at the baseline's PSNR. B0 stays the most accurate.
 
-**After the study,** three checks (rules fixed beforehand; `results/ta/`): learning the blend does not beat holding it at β = 0.5, so the final method is that fixed blend plus the tolerance (A6ft). On one clothed CAPE subject, DQS is 0.015 cm closer to the surface than LBS. On 20 AMASS sequences the tear drop remains, a little smaller than on the sampled motions. In images the difference is small:
+**After the study,** three checks (rules fixed beforehand; `results/ta/`): learning the blend does not beat holding it at β = 0.5, so the final method is that fixed blend plus the tolerance (A6ft). The fixed blend also has a guarantee the learned one lacks (Prop. 3): at a single joint, every Gaussian keeps at least 25% of its volume. The worst Gaussian in 22 trained models keeps 25.0%; with a learned blend it drops to 0.01%. On one clothed CAPE subject, DQS is 0.015 cm closer to the surface than LBS. On 20 AMASS sequences the tear drop remains, a little smaller than on the sampled motions. In images the difference is small:
 
 ![Rendered avatars: true surface, GauHuman, isometry at prior poses, full method](results/readme/avatars.png)
 
@@ -29,11 +31,12 @@ GauHuman is under the S-Lab License 1.0 (non-commercial), which this fork keeps.
 ## Idea
 GauHuman skins each Gaussian with LBS: M = Σ w_j R_j, μ' = Mμ + t, Σ' = MΣMᵀ, so every Gaussian's volume scales by |det M|.
 For two bones at relative angle θ about **any** axis, with weights (1−w, w), **det M = 1 − 2w(1−w)(1 − cos θ)**. This hits 0 at w = ½, θ = π: the candy-wrapper collapse, per Gaussian (Prop. 1, `tests/test_skinning.py`).
+Blending in a share β of dual-quaternion skinning puts a floor under it: **det M ≥ β² + (1−β)² det M_LBS ≥ β²** (Prop. 3, proof in supplement S8).
 
 | | What | Where |
 |---|---|---|
 | C1 | Dual-quaternion skinning of means **and** covariances (rigid, so volume is exact) | `vpskin/skinning.py`, `--skin_mode dqs` |
-| C2 | Learned LBS↔DQS blend field β(x), initialised at β = ½ | `nets/beta_field.py`, `--skin_mode blend` |
+| C2 | LBS↔DQS blend: learned field β(x), initialised at β = ½, or held there (`--beta_lr 0`, final method) | `nets/beta_field.py`, `--skin_mode blend` |
 | C3 | Isometry and volume penalties at **unseen poses from a motion prior** (SMPLify GMM, or AMASS); no rendering, no images | `vpskin/regularizers.py`, `--reg_poses amass --pose_bank ... --lambda_iso --lambda_vol` |
 | B1 | Comparator: quaternion-averaged rotations with LBS means (arXiv 2509.11411) | `--skin_mode quatavg` |
 
@@ -49,7 +52,7 @@ For two bones at relative angle θ about **any** axis, with weights (1−w, w), 
 | `scene/dataset_readers.py` | `readSplitFileInfo`: ZJU-format data with json-defined views and frames |
 | `vpskin/` | `skinning`, `regularizers`, `pose_prior` (AMASS), `raster` (pure-torch rasterizer), `smpl_lite`, `anim_eval`, `knn_fallback` |
 | `tools/` | data prep, synthetic generator, evaluation, experiment runner, aggregation, env setup |
-| `tests/` | 53 CPU tests (maths, data pipeline with mock SMPL, GauHuman loader, eval, aggregation) |
+| `tests/` | CPU tests (maths, data pipeline with mock SMPL, GauHuman loader, eval, aggregation, and the report's tables against the CSVs); `.github/workflows/tests.yml` runs them on every push |
 | `notebooks/vpskin_results.ipynb` | recomputes the report's main numbers from the CSVs, outputs saved (generated by `tools/build_results_notebook.py`) |
 | `notebooks/vpskin_kaggle.ipynb` | end-to-end Kaggle notebook (generated by `tools/build_notebook.py`) |
 | `report/` | 5-page report: `report.pdf` (source `report.tex`, build: `tectonic report.tex`) |
@@ -60,7 +63,7 @@ For two bones at relative angle θ about **any** axis, with weights (1−w, w), 
 **Kaggle:** open the notebook, choose GPU T4, attach the private datasets listed in its first cell, set `MODE`, and run all cells.
 **Lab server / Linux (one command, unattended):** `bash tools/ps2_server.sh` rebuilds the env and runs the whole reported study (about 3.5 h on an RTX 4060 Ti). Point `HPS=` at a folder holding `smpl/SMPL_NEUTRAL.pkl` and `gmm_08.pkl` (both from SMPLify / PyMAF-X data).
 **Local Linux / WSL2 (no sudo):** `bash tools/setup_local_env.sh`. This installs micromamba, PyTorch 2.1, CUDA 12.1 nvcc, and builds the CUDA extensions.
-**CPU tests only:** `pip install torch numpy scipy opencv-python imageio plyfile pandas matplotlib pytest`, then `python -m pytest -q tests`.
+**CPU tests only:** `pip install -r requirements-cpu.txt`, then `python -m pytest -q tests`.
 
 ## 2. Data (licences forbid redistribution: request each one yourself)
 ```bash
@@ -94,6 +97,7 @@ python tools/run_experiments.py --datasets synthetic --subjects subj0 subj1 subj
 python tools/run_experiments.py --datasets synthetic --subjects subj0 subj1 subj2 --variants A3 --iso_scale 0.1 $P   # and 0.3
 # checks added after the study (A6f = blend fixed at 0.5; A6t = 20% tolerance; A6ft = both, the final method):
 python tools/run_experiments.py --datasets synthetic psr --variants A6f A6t A6ft $P
+python tools/volume_floor.py                              # worst single Gaussian in the joint sweeps vs Prop. 3
 python tools/eval_stray.py -m output/synthetic/B0_subj0_s0 --motions data/poses/test_motions.npz   # per model: Gaussians far from the true surface
 python tools/make_qualitative.py --subject subj0 --variants B0 A4 A6ft   # renders; the pictures are not committed
 python tools/make_ta2_figs.py --decisions results/ta/decisions.json --src <that output folder> --out report/figs
@@ -123,16 +127,17 @@ gradients of padding pixels out of bounds (missing braces). It only crashes, at 
 ## Results
 ### Synthetic with 3D ground truth (`results/synthetic_gmm/`, 3 subjects, seed 0; report Table I, seeds in supplement Table S3)
 
-| Variant | PSNR↑ | LPIPS*↓ | CD cm↓ | CD joints cm↓ | Tear %↓ | elbow 180° V / r |
+| Variant | PSNR↑ | LPIPS*↓ | CD cm↓ | CD joints cm↓ | Tear %↓ | twist 180° V / r (elbows, knees, shoulders) |
 |---|---|---|---|---|---|---|
 | B0 GauHuman (LBS) | **33.12** | 14.05 | **1.123** | **1.212** | 1.54 | 0.25 / 0.50 |
 | A1 DQS (C1) | 33.07 | 14.25 | 1.139 | 1.263 | 1.50 | 1.00 / 1.15 |
 | A3 LBS + iso @ prior (C3) | 33.07 | **13.90** | 1.183 | 1.346 | 0.28 | 0.26 / 0.52 |
 | A6 full (C1+C2+C3) | 33.02 | 13.95 | 1.182 | 1.361 | 0.28 | 0.44 / 0.74 |
+| A6ft final (post hoc) | 33.08 | 13.97 | 1.145 | 1.298 | **0.25** | 0.50 / 0.79 |
 
 All 9 variants, seeds and cost: `results/synthetic_gmm/tables.md`. Over 3 seeds × 3 subjects: B0 PSNR 33.17±0.05, joint CD 1.201±0.011; A6 33.04±0.03, 1.351±0.009.
 **Reading:** image quality unchanged; Prop. 1 confirmed on trained avatars; tears 5× fewer; but joint Chamfer is worse with the isometry prior, and on synthetic data motion-prior poses are no better than training poses (both predictions made before the runs failed; see report §VII).
-**Post hoc** (`results/synthetic_posthoc/`, 3 subjects, seed 0, RTX 4050; report Table IV). Off-surface = Gaussians more than 3 cm from the true surface on the held-out motions:
+**Post hoc** (`results/synthetic_posthoc/`, 3 subjects, seed 0, RTX 4050; supplement Table S5). Off-surface = Gaussians more than 3 cm from the true surface on the held-out motions:
 
 | Variant | PSNR↑ | Tear %↓ | CD joints cm↓ | Off-surface %↓ |
 |---|---|---|---|---|
@@ -153,7 +158,9 @@ Rules fixed before the runs. `results/ta/tables.md` is regenerated by `tools/agg
 
 | Question | Comparison | Result |
 |---|---|---|
-| Does learning β help? | A6 vs A6f (β fixed at 0.5), same GPU | A6 lower joint Chamfer on 1 of 3 original subjects and 3 of 3 new ones. Learning is not needed |
+| Does learning β help? | A6 vs A6f (β fixed at 0.5), matched re-run | A6 lower joint Chamfer on 1 of 3 original subjects and 3 of 3 new ones. Learning is not needed |
+| Is the volume floor real? (Prop. 3) | Worst Gaussian in all joint sweeps, `volume_floor.csv` | Fixed β: 0.250 at a 180° twist, 0.396 at a 150° bend, as predicted (22 models). Learned β: 0.0001 and 0.069 (34 models) |
+| Where does the accuracy cost come from? | A6fd (reg. off geometry) / A6fl (reg. late) vs A6ft | Neither passes the pre-registered rule. A6fd nearly matches B0 in joint Chamfer but keeps only ~⅓ of the tear cut. **A6ft stays final** |
 | Tolerance on the full method? | A6ft vs A6f | Lower joint error and off-surface share on 3 of 3, confirmed on 3 new subjects. **Final method: A6ft** |
 | Non-SMPL truth | CAPE, one clothed subject | DQS is 0.015 cm closer than LBS with no losses (the reverse of SMPL). Tears 1.62% → 0.29% |
 | Captured motion | 20 AMASS sequences, no retraining | Tears fall 4.0× (synthetic) and 5.4× (People-Snapshot), a little less than on the sampled motions |
@@ -169,7 +176,7 @@ On People-Snapshot, A6ft reaches 31.62 dB and 0.24% tears (B0: 31.52 dB, 1.99%).
 |---|---|---|---|---|---|---|
 | 3DGS-Avatar (published) | **32.06** | 0.9659 | **18.64** | – | – | – |
 | InstantAvatar (published) | 28.49 | **0.9684** | 20.98 | – | – | – |
-| B0 GauHuman (LBS) | 31.52 | 0.9617 | 28.72 | 1.99 | 0.050 | 0.26 / 0.50 |
+| B0 GauHuman (LBS) | 31.52 | 0.9617 | 28.72 | 1.99 | 0.049 | 0.26 / 0.50 |
 | A1 DQS (C1) | 31.58 | 0.9619 | 28.85 | 1.91 | 0.049 | 1.00 / 1.11 |
 | A2 LBS + iso @ training poses | 31.52 | 0.9616 | 28.92 | 0.38 | 0.032 | 0.27 / 0.51 |
 | A3 LBS + iso @ prior (C3) | 31.52 | 0.9616 | **28.45** | **0.32** | 0.029 | 0.27 / 0.53 |

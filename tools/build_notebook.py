@@ -17,7 +17,7 @@ def code(s):
 md(r"""
 # VP-Skin: reproducible Kaggle notebook (AID 836, Problem Statement 2)
 **Baseline:** GauHuman (CVPR'24) @ `732ec0d`. **Ours:** volume-preserving rigid skinning (DQS for means *and*
-covariances), a learned LBS↔DQS blend field, and image-free isometry/volume regularisation at poses from a motion prior.
+covariances), an LBS↔DQS blend (learned in A6, fixed at β = ½ in the final method A6ft), and image-free isometry/volume regularisation at poses from a motion prior.
 
 **Reported results** (`results/synthetic_gmm/`) use `POSE_SOURCE = "gmm"`, `MODE = "synthetic"`, 3 subjects,
 seeds 0 (all variants) and 0–2 (B0, A6). Same pipeline as `tools/ps2_server.sh`.
@@ -39,7 +39,7 @@ downloads (see README):
 code(r"""
 # ---------------- configuration ----------------
 MODE     = "smoke"      # smoke | synthetic | zju | ps | all
-VARIANTS = ["all"]      # or e.g. ["B0", "A1", "A4", "A6"]
+VARIANTS = ["all"]      # all = the 9 planned variants; or e.g. ["B0", "A6", "A6ft"] (A6ft = final method)
 SEEDS    = [0]          # main table; use [0, 1, 2] for the B0-vs-A6 seed study
 REPO_URL = "https://github.com/Harsha081459/vpskin-gs.git"
 BRANCH   = "vpskin"
@@ -139,7 +139,7 @@ finished are skipped, so you can re-run after a session timeout.
 code(r"""
 v = " ".join(VARIANTS); s = " ".join(map(str, SEEDS))
 if MODE == "smoke":
-    !python tools/run_experiments.py --datasets synthetic --subjects subj0 --variants B0 A6 --iters 200 {P}
+    !python tools/run_experiments.py --datasets synthetic --subjects subj0 --variants B0 A6 A6ft --iters 200 {P}
 else:
     subs = " ".join(SUBJECTS)
     if MODE in ("synthetic", "all"):

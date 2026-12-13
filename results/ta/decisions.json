@@ -1,4 +1,9 @@
 {
  "beta": "fixed",
- "final_method": "A6ft"
+ "final_method": "A6ft",
+ "accuracy_check": {
+  "stage1_passed": [],
+  "chosen": null,
+  "adopted": false
+ }
 }
