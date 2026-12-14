@@ -52,13 +52,15 @@
 | psr | A3 | 3 | 4 | 31.563±0.037 | 0.003±0.000 | 0.050±0.000 | 0.033±0.000 | 0.005±0.000 | – |
 | psr | A3t | 3 | 4 | 31.615±0.105 | 0.002±0.000 | 0.062±0.000 | 0.035±0.001 | 0.005±0.000 | – |
 | psr | A6 | 3 | 4 | 31.586±0.059 | 0.003±0.000 | 0.050±0.000 | 0.015±0.001 | 0.005±0.000 | – |
+| psr | A6ft | 3 | 4 | 31.608±0.014 | 0.002±0.000 | 0.061±0.000 | 0.017±0.000 | 0.005±0.000 | – |
 | psr | B0 | 3 | 4 | 31.607±0.075 | 0.019±0.001 | 0.090±0.002 | 0.034±0.001 | 0.005±0.000 | – |
 | synthetic | A3 | 3 | 3 | 33.079±0.025 | 0.003±0.000 | 0.049±0.000 | 0.038±0.002 | 0.000±0.000 | 1.341±0.005 |
 | synthetic | A3t | 3 | 3 | 33.140±0.045 | 0.003±0.000 | 0.060±0.000 | 0.039±0.001 | 0.000±0.000 | 1.274±0.005 |
 | synthetic | A6 | 3 | 3 | 33.042±0.026 | 0.003±0.000 | 0.049±0.000 | 0.024±0.000 | 0.000±0.000 | 1.351±0.009 |
+| synthetic | A6ft | 3 | 3 | 33.117±0.033 | 0.002±0.000 | 0.059±0.000 | 0.019±0.000 | 0.000±0.000 | 1.300±0.007 |
 | synthetic | B0 | 3 | 3 | 33.166±0.048 | 0.015±0.000 | 0.081±0.000 | 0.038±0.001 | 0.000±0.000 | 1.201±0.011 |
 
-### TA3 as first run: original A6 (RTX 4060 Ti) vs A6f (lab GPU), not on matched hardware
+### TA3 as first run: original A6 (older code) vs A6f, not on matched re-runs
 
 | Subject | A6 joint CD (cm) | A6f joint CD (cm) | difference | A6 tear % | A6f tear % |
 |---|---|---|---|---|---|
@@ -71,7 +73,7 @@
 
 **Rule:** A6 lower joint CD on 2/3 old and 3/3 new subjects; mean tear -0.042 points (limit +0.05). **Verdict: learning beta is not needed: the fixed blend is the method.**
 
-### TA3: learned beta (A6) vs beta fixed at 0.5 (A6f), synthetic, seed 0, same GPU (decides)
+### TA3: learned beta (A6) vs beta fixed at 0.5 (A6f), synthetic, seed 0, same code and GPU (decides)
 
 | Subject | A6 joint CD (cm) | A6f joint CD (cm) | difference | A6 tear % | A6f tear % |
 |---|---|---|---|---|---|
@@ -97,9 +99,9 @@
 
 **Rule:** A6t lower joint CD on 1/3 old and 3/3 new subjects; mean tear -0.019 points (limit +0.05). **Verdict: learning beta is not needed: the fixed blend is the method.**
 
-Fixed-beta check: beta = 0.500 in every region for all 20 fixed-beta runs.
+Fixed-beta check: beta = 0.500 in every region for all 34 fixed-beta runs.
 
-### TA3 on real video (People-Snapshot, refined poses, mean of 4 subjects, seed 0; A6 re-run on the lab GPU)
+### TA3 on real video (People-Snapshot, refined poses, mean of 4 subjects, seed 0; A6 is the matched re-run)
 
 | Variant | PSNR | tear % | drift med | V 180 | r 180 | beta mean |
 |---|---|---|---|---|---|---|

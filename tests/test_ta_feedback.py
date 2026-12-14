@@ -235,3 +235,9 @@ def test_aggregate_accuracy_rule(tmp_path, psr_psnr, adopted):
     assert dec["accuracy_check"]["stage1_passed"] == ["A6fd"] and dec["accuracy_check"]["chosen"] == "A6fd"
     assert dec["accuracy_check"]["adopted"] is adopted
     assert dec["final_method"] == ("A6fd" if adopted else "A6ft")
+
+def test_scheduled_detach_variant_registered():
+    from tools import run_experiments as rx
+    assert rx.VARIANTS["A6fs"] == rx.VARIANTS["A6"] and "A6fs" in rx.POST_HOC
+    assert "--reg_detach_until 1000" in rx.VARIANT_ARGS["A6fs"]
+    assert rx.VARIANT_ARGS["A6fs"].startswith(rx.VARIANT_ARGS["A6ft"])

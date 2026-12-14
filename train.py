@@ -139,7 +139,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         # [vpskin] C3: deform canonical Gaussians to a sampled pose (no rendering) and penalise
         # neighbour-distance change (L_iso) and per-Gaussian volume change (L_vol)
         if reg is not None and iteration >= opt.reg_from_iter and iteration % opt.reg_every == 0:
-            xyz = gaussians.get_xyz.detach() if opt.reg_detach_geom else gaussians.get_xyz
+            detach = opt.reg_detach_geom or (opt.reg_detach_until > 0 and iteration < opt.reg_detach_until)
+            xyz = gaussians.get_xyz.detach() if detach else gaussians.get_xyz
             # rebuild the canonical kNN graph whenever indices may have changed: right after each
             # densify/prune step (prune+clone can keep N but reorder points) or if N changed
             if reg["n"] != xyz.shape[0] or (iteration - 1) % opt.densification_interval == 0:

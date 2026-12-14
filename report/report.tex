@@ -379,14 +379,13 @@ and 0.396 at a $150^\circ$ bend. The worst Gaussian over all 22 A6f and \fm\ mod
 learned $\beta$ go below both, down to 0.0001 and 0.069, close to LBS (0.000 and 0.067).
 
 \textbf{\fm\ is the final method.} The tolerance rule passes on all 3 original subjects (tear 0.25\%; half of B0 is
-0.77\%) and on the 3 new ones. On \cref{tab:main}: PSNR 33.08 and joint Chamfer 1.30\,cm (B0: 33.12 / 1.21\,cm);
-B0 leaves fewer Gaussians off the surface (2.3\% vs 3.5\%). People-Snapshot median drift: 0.041 for \fm, 0.028 for A6,
-0.049 for B0.
+0.77\%) and on the 3 new ones. On \cref{tab:main}: PSNR 33.08 and joint Chamfer 1.30\,cm (B0: 33.12 / 1.21\,cm).
+Over 3 seeds: PSNR $33.12\pm0.03$, joint Chamfer $1.300\pm0.007$ (B0: $33.17\pm0.05$, $1.201\pm0.011$); People-Snapshot
+$31.61\pm0.01$\,dB / $0.2\%$ tears (B0: $31.61\pm0.08$ / $1.9\%$). Median drift: 0.041 for \fm, 0.028 for A6, 0.049 for B0.
 
-\textbf{Where the accuracy cost comes from (post hoc, Supp.~Table~S8).} A6fd (\fm, regulariser cannot move canonical
-positions) and A6fl (regulariser after densification), rule fixed beforehand: neither passes. A6fd nearly matches B0 in
-joint Chamfer (1.221 vs 1.212\,cm) but keeps only about a third of the tear cut. Tear gain and accuracy cost share one
-mechanism---the regulariser moving canonical Gaussians---so \fm\ stays final.
+\textbf{Where the accuracy cost comes from (post hoc, Supp.~Table~S8).} A6fd (no geom.\ grads) and A6fl (reg.\ after
+densification), rule fixed beforehand: neither passes. A6fd nearly matches B0 in joint Chamfer (1.221 vs 1.212\,cm)
+but keeps only about a third of the tear cut. Tear gain and accuracy cost share one mechanism, so \fm\ stays final.
 
 \textbf{Clothed truth, and captured motion.} On one CAPE subject~\cite{cape}, kept out of the averages, DQS is
 0.015\,cm closer at the joints than LBS, reversing the $+0.05$\,cm on SMPL truth, and the tolerance cuts tears from
@@ -396,7 +395,7 @@ mechanism---the regulariser moving canonical Gaussians---so \fm\ stays final.
 \section{Limitations}
 Real video has no 3D ground truth, so the accuracy cost is measured on synthetic data. The clothed comparison is one
 subject; AMASS was used only for testing. \Cref{prop:blend} covers one bending joint, not several around one Gaussian.
-\fm\ has no ZJU-MoCap or 3-seed numbers yet.
+\fm\ has not yet been re-run on ZJU-MoCap (B0--A7 were).
 
 \section{Conclusion}
 Regularising at poses the video never shows cuts tears $4$--$5.8\times$ on three datasets, at the same image quality,

@@ -48,13 +48,15 @@ VARIANTS = {   # id: (skin_mode, reg_poses, use_iso, use_vol)
     # post hoc (added 2026-12-11; rule in results/ta/prereg_accuracy.md, written before their first run)
     "A6fd": ("blend",  "amass",       True,  True),    # A6ft, regulariser cannot move canonical positions
     "A6fl": ("blend",  "amass",       True,  True),    # A6ft, regulariser starts when densification ends
+    "A6fs": ("blend",  "amass",       True,  True),    # A6ft, detach geom until iter 1000 then full iso
 }
-POST_HOC = ("A3v", "A3p", "A6p", "A3t", "A6f", "A6t", "A6ft", "A6fd", "A6fl")
+POST_HOC = ("A3v", "A3p", "A6p", "A3t", "A6f", "A6t", "A6ft", "A6fd", "A6fl", "A6fs")
 # beta_lr 0: the blend field starts at exactly beta = 0.5 (zero output weights and bias) and never moves
 VARIANT_ARGS = {"A3p": "--reg_part_aware", "A6p": "--reg_part_aware", "A3t": "--reg_iso_tol 0.2",
                 "A6f": "--beta_lr 0", "A6t": "--reg_iso_tol 0.2", "A6ft": "--beta_lr 0 --reg_iso_tol 0.2",
                 "A6fd": "--beta_lr 0 --reg_iso_tol 0.2 --reg_detach_geom",
-                "A6fl": "--beta_lr 0 --reg_iso_tol 0.2 --reg_from_iter 1000"}
+                "A6fl": "--beta_lr 0 --reg_iso_tol 0.2 --reg_from_iter 1000",
+                "A6fs": "--beta_lr 0 --reg_iso_tol 0.2 --reg_detach_until 1000"}
 
 DATASETS = {
     "zju": {"subjects": ["my_377", "my_386", "my_387", "my_392", "my_393", "my_394"],

@@ -15,14 +15,15 @@ import re
 import numpy as np
 import pandas as pd
 
-ORDER = ["B0", "B1", "A1", "A2", "A3", "A3n", "A4", "A6", "A7", "A3v", "A3p", "A6p", "A3t", "A6f", "A6t", "A6ft", "A6fd", "A6fl"]
+ORDER = ["B0", "B1", "A1", "A2", "A3", "A3n", "A4", "A6", "A7", "A3v", "A3p", "A6p", "A3t", "A6f", "A6t", "A6ft", "A6fd", "A6fl", "A6fs"]
 NAMES = {"B0": "GauHuman (LBS)", "B1": "Quat. avg. [2509.11411]", "A1": "DQS (C1)", "A2": "LBS + iso@train",
          "A3": "LBS + iso@AMASS (C3)", "A3n": "LBS + iso@noise", "A4": "DQS + iso@AMASS", "A6": "Full (C1+C2+C3)",
          "A7": "Full, reg@train", "A3v": "A3 + vol (post hoc)",
          "A3p": "A3, part-aware iso (post hoc)", "A6p": "Full, part-aware iso (post hoc)",
          "A3t": "A3, iso with 20% tolerance (post hoc)", "A6f": "Full, beta fixed at 0.5 (post hoc)",
          "A6t": "Full, iso with 20% tolerance (post hoc)", "A6ft": "Full, fixed beta + tolerance (post hoc)",
-         "A6fd": "A6ft, reg. off the geometry (post hoc)", "A6fl": "A6ft, reg. from iter. 1000 (post hoc)"}
+         "A6fd": "A6ft, reg. off the geometry (post hoc)", "A6fl": "A6ft, reg. from iter. 1000 (post hoc)",
+         "A6fs": "A6ft, detach geom until 1000 (post hoc)"}
 OLD_SUBJECTS, NEW_SUBJECTS = ["subj0", "subj1", "subj2"], ["subj3", "subj4", "subj5"]
 TEAR_MARGIN = 0.0005    # TA3 rule: learned beta may tear at most 0.05 percentage points more (tear is a fraction)
 MATCHED_TAG = "-lab"    # re-runs on the lab GPU; TA3 and job B use them in place of the original run (see matched())
@@ -271,7 +272,7 @@ def tolerance_section(df, beta_verdict):
     return md, final
 
 
-ACC_CANDIDATES = ("A6fd", "A6fl")
+ACC_CANDIDATES = ("A6fd", "A6fl", "A6fs")
 
 
 def accuracy_section(df, final):
@@ -283,7 +284,8 @@ def accuracy_section(df, final):
     jc, tear = "E4_joint_chamfer", "E5_tear"
     b0_jc, ft_jc = _mean(syn, "synthetic", "B0", jc, OLD_SUBJECTS), _mean(syn, "synthetic", "A6ft", jc, OLD_SUBJECTS)
     jc_max = b0_jc + 0.5 * (ft_jc - b0_jc)
-    lines = ["### Accuracy check: A6ft with the regulariser kept off the geometry (A6fd) or started late (A6fl)", "",
+    lines = ["### Accuracy check: A6ft with the regulariser kept off the geometry (A6fd), started late (A6fl), "
+             "or detached until densification ends (A6fs)", "",
              "| Variant | subj0 | subj1 | subj2 | mean joint CD (cm) | mean tear % | off-surface % | new subjects lower | "
              "new tear % | CAPE joint CD | CAPE tear % | psr PSNR | psr tear % |", "|---" * 13 + "|"]
     passed, rows = [], {}

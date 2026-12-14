@@ -55,11 +55,14 @@ subject's data. The poses are the only input that differs, so we attribute the g
 pose-source comparisons (drift) on People-Snapshot and ZJU-MoCap behind Sec.~VII of the main report. \Cref{tab:zju_full}
 gives every ZJU-MoCap subject, so the 24 of 24 count (A3 vs A2 and A6 vs A7, tears and drift) can be checked.
 \begin{table}[!tbp]\centering\small\setlength{\tabcolsep}{4pt}
-\caption{B0 vs A6 over 3 seeds $\times$ 3 subjects (mean $\pm$ std over seeds of the subject mean).}\label{tab:seeds}
+\caption{Synthetic, 3 seeds $\times$ 3 subjects (mean $\pm$ std over seeds of the subject mean).
+People-Snapshot refined, 3 seeds $\times$ 4 subjects: B0 $31.61\pm0.08$\,dB / $1.9\%$ tears;
+\fm\ $31.61\pm0.01$\,dB / $0.2\%$.}\label{tab:seeds}
 \begin{tabular}{lcccc}\toprule
  & PSNR & CD$_\mathrm{jnt}$ (cm) & mean drift & $|1-V|$\\\midrule
 B0 & 33.17$\pm$0.05 & 1.201$\pm$0.011 & 0.081 & 0.038\\
-A6 & 33.04$\pm$0.03 & 1.351$\pm$0.009 & 0.049 & 0.024\\\bottomrule
+A6 & 33.04$\pm$0.03 & 1.351$\pm$0.009 & 0.049 & 0.024\\
+\fm & 33.12$\pm$0.03 & 1.300$\pm$0.007 & 0.059 & 0.019\\\bottomrule
 \end{tabular}\end{table}
 \input{zju_subject_table.tex}
 \begin{figure}[!tbp]\centering
