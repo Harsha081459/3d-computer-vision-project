@@ -1,8 +1,14 @@
-# VP-Skin: volume-preserving rigid skinning for articulated 3D Gaussians
+# VP-Skin: Volume-Preserving Skinning and Unseen-Pose Regularisation for Articulated 3D Gaussian Avatars
 
-AID 836 (3D Computer Vision, IIIT Bangalore) final project, Problem Statement 2. Harsha Vardhan D (BT2024106), Vishal Sriram K (BT2024036).
+AID 836 3D Computer Vision, Problem Statement 2. Harsha Vardhan D (BT2024106), Vishal Sriram K (BT2024036), IIIT Bangalore.
 
-**[Report (5 pages)](report/report.pdf) · [Supplement](report/supplement.pdf) · [Results notebook](notebooks/vpskin_results.ipynb) ([open in Colab](https://colab.research.google.com/github/Harsha081459/vpskin-gs/blob/vpskin/notebooks/vpskin_results.ipynb), no GPU or licensed data needed) · [Training notebook](notebooks/vpskin_kaggle.ipynb)**
+**Code (branch `vpskin`):** https://github.com/Harsha081459/3d-computer-vision-project/tree/vpskin
+
+**Documents:** [Report (5 pages)](https://github.com/Harsha081459/3d-computer-vision-project/blob/vpskin/report/report.pdf) · [Supplement](https://github.com/Harsha081459/3d-computer-vision-project/blob/vpskin/report/supplement.pdf)
+
+**Notebooks:** [Results (Colab)](https://colab.research.google.com/github/Harsha081459/3d-computer-vision-project/blob/vpskin/notebooks/vpskin_results.ipynb) · [Training](https://github.com/Harsha081459/3d-computer-vision-project/blob/vpskin/notebooks/vpskin_kaggle.ipynb) · Kaggle ZJU: [rkavenger/vpskin-zju-kv2](https://www.kaggle.com/code/rkavenger/vpskin-zju-kv2), [dhv123/vpskin-zju](https://www.kaggle.com/code/dhv123/vpskin-zju) · [smoke test](https://www.kaggle.com/code/dhv123/vpskin-smoke-test)
+
+Licensed data (SMPL, SMPLify prior, ZJU-MoCap, People-Snapshot, CAPE, AMASS) is not redistributed.
 
 ## At a glance
 Gaussian avatars look good in the poses of their training video, but tear apart in new ones. We train them at **poses the video never shows**, taken from a motion prior, without any images, and skin them so that joints keep their volume.

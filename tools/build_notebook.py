@@ -41,7 +41,7 @@ code(r"""
 MODE     = "smoke"      # smoke | synthetic | zju | ps | all
 VARIANTS = ["all"]      # all = the 9 planned variants; for final-method ZJU: ["B0", "A6ft"]
 SEEDS    = [0]          # main table; use [0, 1, 2] for the B0-vs-A6 seed study
-REPO_URL = "https://github.com/Harsha081459/vpskin-gs.git"
+REPO_URL = "https://github.com/Harsha081459/3d-computer-vision-project.git"
 BRANCH   = "vpskin"
 INPUT, WORK = "/kaggle/input", "/kaggle/working"
 POSE_SOURCE = "gmm"     # gmm (SMPLify prior, as reported) | amass | fake (smoke test only, never reported)

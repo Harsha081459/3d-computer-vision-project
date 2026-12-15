@@ -11,8 +11,8 @@ from nbclient import NotebookClient
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "notebooks", "vpskin_results.ipynb")
-RAW = "https://github.com/Harsha081459/vpskin-gs/blob/vpskin/notebooks/"
-COLAB = "https://colab.research.google.com/github/Harsha081459/vpskin-gs/blob/vpskin/notebooks/vpskin_results.ipynb"
+RAW = "https://github.com/Harsha081459/3d-computer-vision-project/blob/vpskin/notebooks/"
+COLAB = "https://colab.research.google.com/github/Harsha081459/3d-computer-vision-project/blob/vpskin/notebooks/vpskin_results.ipynb"
 KAGGLE = "https://kaggle.com/kernels/welcome?src=" + RAW + "vpskin_results.ipynb"
 
 MD, CODE = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
@@ -30,7 +30,7 @@ for p in (".", "..", "vpskin-gs"):
         ROOT = os.path.abspath(p); break
 else:
     subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", "vpskin",
-                    "https://github.com/Harsha081459/vpskin-gs.git"], check=True)
+                    "https://github.com/Harsha081459/3d-computer-vision-project.git"], check=True)
     ROOT = os.path.abspath("vpskin-gs")
 sys.path.insert(0, ROOT)
 import pandas as pd, matplotlib.pyplot as plt
