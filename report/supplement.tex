@@ -188,7 +188,9 @@ Rule in \texttt{results/ta/prereg\_accuracy.md}, written before any A6fd or A6fl
 joint Chamfer on all 3 original subjects, keep mean joint Chamfer at most halfway from B0 to \fm\ (limit 1.255\,cm),
 and keep mean tear at most half of B0's (0.771\%). Confirmation needs the new subjects, CAPE and People-Snapshot.
 A6fd is \fm\ with the regulariser detached from canonical positions; A6fl starts the regulariser at iteration 1000.
-Neither passes stage~1. A6fd removes most of the joint cost and most of the tear win; A6fl barely moves either.
+A6fs, pre-registered separately in \texttt{prereg\_accuracy\_scheduled.md}, detaches canonical positions until iteration 1000.
+None passes stage~1. A6fd removes most of the joint cost and most of the tear win; A6fl and A6fs barely move the joint cost
+(A6fs is lower than \fm\ on only 1 of 3 subjects).
 \Cref{tab:accfix}: the tear gain and the accuracy cost come from the regulariser moving canonical Gaussians.
 \begin{table}[!tbp]\centering\scriptsize\setlength{\tabcolsep}{2.0pt}
 \caption{Accuracy check: original synthetic subjects (seed 0) and confirmation means.
@@ -198,7 +200,8 @@ Off-surface: share of Gaussians more than 3\,cm from the true surface.}\label{ta
 B0 & 1.212 & 1.54 & 2.33 & -- & 1.611 & 31.52 & 1.99\\
 \fm & 1.298 & 0.25 & 3.48 & -- & 1.719 & 31.62 & 0.24\\
 A6fd & 1.221 & 1.04 & 2.55 & 3/3 & 1.560 & 31.47 & 0.79\\
-A6fl & 1.288 & 0.43 & 2.83 & 3/3 & 1.661 & 31.60 & 0.33\\\bottomrule
+A6fl & 1.288 & 0.43 & 2.83 & 3/3 & 1.661 & 31.60 & 0.33\\
+A6fs & 1.293 & 0.36 & 3.18 & 3/3 & 1.705 & 31.54 & 0.28\\\bottomrule
 \end{tabular}\end{table}
 
 Over 3 seeds the tolerance already pays on A3, which is the comparison the main report quotes. Synthetic subjects:

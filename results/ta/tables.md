@@ -19,6 +19,7 @@
 | A6ft Full, fixed beta + tolerance (post hoc) | – | – | – | – | – | – | – | 31.62 | 0.9620 | 34.59 | 33.08 | 13.97 |
 | A6fd A6ft, reg. off the geometry (post hoc) | – | – | – | – | – | – | – | 31.47 | 0.9616 | 34.91 | 33.05 | 14.22 |
 | A6fl A6ft, reg. from iter. 1000 (post hoc) | – | – | – | – | – | – | – | 31.60 | 0.9619 | 34.81 | 33.06 | 14.23 |
+| A6fs A6ft, detach geom until 1000 (post hoc) | – | – | – | – | – | – | – | 31.54 | 0.9617 | 35.08 | 33.05 | 14.27 |
 
 ### T2 Animation & geometry (E4–E6, mean over subjects/datasets, seed 0)
 
@@ -39,6 +40,7 @@
 | A6ft Full, fixed beta + tolerance (post hoc) | 0.0025 | 0.0396 | 0.0178 | 0.0030 | 0.502 | 0.785 | 1.145 | 1.298 | 0.0348 |
 | A6fd A6ft, reg. off the geometry (post hoc) | 0.0090 | 0.0435 | 0.0178 | 0.0030 | 0.503 | 0.788 | 1.129 | 1.221 | 0.0255 |
 | A6fl A6ft, reg. from iter. 1000 (post hoc) | 0.0037 | 0.0404 | 0.0177 | 0.0030 | 0.501 | 0.783 | 1.148 | 1.288 | 0.0283 |
+| A6fs A6ft, detach geom until 1000 (post hoc) | 0.0031 | 0.0401 | 0.0169 | 0.0029 | 0.509 | 0.794 | 1.148 | 1.293 | 0.0318 |
 
 ### T3 Cost
 
@@ -119,7 +121,7 @@ New subjects: 3/3 lower, mean tear 0.787% vs half of B0 1.581%.
 
 **Final method: A6ft** (chosen on three subjects, confirmed on three new ones).
 
-### Accuracy check: A6ft with the regulariser kept off the geometry (A6fd) or started late (A6fl)
+### Accuracy check: A6ft with the regulariser kept off the geometry (A6fd), started late (A6fl), or detached until densification ends (A6fs)
 
 | Variant | subj0 | subj1 | subj2 | mean joint CD (cm) | mean tear % | off-surface % | new subjects lower | new tear % | CAPE joint CD | CAPE tear % | psr PSNR | psr tear % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -127,9 +129,11 @@ New subjects: 3/3 lower, mean tear 0.787% vs half of B0 1.581%.
 | A6ft | 1.309 | 1.257 | 1.329 | 1.298 | 0.252 | 3.48 | – | 0.787 | 1.719 | 0.291 | 31.62 | 0.243 |
 | A6fd | 1.239 | 1.182 | 1.243 | 1.221 | 1.039 | 2.55 | 3/3 | 2.625 | 1.560 | 1.479 | 31.47 | 0.787 |
 | A6fl | 1.318 | 1.257 | 1.290 | 1.288 | 0.431 | 2.83 | 3/3 | 1.172 | 1.661 | 0.472 | 31.60 | 0.332 |
+| A6fs | 1.319 | 1.266 | 1.296 | 1.293 | 0.355 | 3.18 | 3/3 | 1.062 | 1.705 | 0.404 | 31.54 | 0.280 |
 
 - A6fd: lower than A6ft on 3/3 old subjects, mean joint CD 1.221 (limit 1.255), mean tear 1.039% (limit 0.771%): stage 1 failed.
 - A6fl: lower than A6ft on 2/3 old subjects, mean joint CD 1.288 (limit 1.255), mean tear 0.431% (limit 0.771%): stage 1 failed.
+- A6fs: lower than A6ft on 1/3 old subjects, mean joint CD 1.293 (limit 1.255), mean tear 0.355% (limit 0.771%): stage 1 failed.
 
 **A6ft stays the final method.**
 
@@ -149,6 +153,7 @@ New subjects: 3/3 lower, mean tear 0.787% vs half of B0 1.581%.
 | A6ft Full, fixed beta + tolerance (post hoc) | 1.719 | 1.469 | 29.12 | 0.291 | 0.506 |
 | A6fd A6ft, reg. off the geometry (post hoc) | 1.560 | 1.453 | 29.17 | 1.479 | 0.489 |
 | A6fl A6ft, reg. from iter. 1000 (post hoc) | 1.661 | 1.466 | 29.24 | 0.472 | 0.499 |
+| A6fs A6ft, detach geom until 1000 (post hoc) | 1.705 | 1.478 | 29.15 | 0.404 | 0.495 |
 
 | Comparison (on this subject) | joint CD diff (cm) | overall CD diff (cm) | tear diff (points) |
 |---|---|---|---|

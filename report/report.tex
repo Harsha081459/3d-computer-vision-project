@@ -14,7 +14,7 @@
 \makeatletter
 \newcommand{\tableinput}[1]{\@@input #1 }  % plain \input breaks before \bottomrule
 \let\vpOldBib\thebibliography
-\renewcommand{\thebibliography}[1]{\vspace{-6pt}\vpOldBib{#1}\scriptsize\setlength{\itemsep}{-3.6pt}\setlength{\parsep}{0pt}\setlength{\itemindent}{0pt}}
+\renewcommand{\thebibliography}[1]{\vspace{-6pt}\vpOldBib{#1}\scriptsize\setlength{\itemsep}{-4.2pt}\setlength{\parsep}{0pt}\setlength{\itemindent}{0pt}}
 \makeatother
 \setlength{\textfloatsep}{6pt plus 1pt minus 2pt}
 \setlength{\dbltextfloatsep}{6pt plus 1pt minus 2pt}
@@ -54,7 +54,7 @@ and no lower. With a 20\% stretch tolerance, that fixed blend (\fm) is the metho
 written before its runs and confirmed on three new subjects---and it removes part of the joint cost. The tear drop
 remains on captured motion and on one clothed subject, where DQS is slightly closer to the surface than LBS. On real
 video (People-Snapshot; ZJU-MoCap on GauHuman's split, our baseline 0.42\,dB below its published PSNR) image quality
-stays within 0.12\,dB of GauHuman, tears drop $4$--$5.8\times$, and motion-prior poses give lower drift than training
+stays within 0.12\,dB of GauHuman, tears drop $4$--$5.8\times$ (isometry variants; \fm\ was not run on ZJU-MoCap), and motion-prior poses give lower drift than training
 poses in all 28 paired comparisons on those two datasets.
 \end{abstract}
 
@@ -83,7 +83,7 @@ ablation whose variants and expected outcomes were written down before the first
 \begin{enumerate}
 \item \textbf{Regularisation where the video is silent (C3).} Image-free isometry and volume losses at poses drawn
 from a motion prior; test motions come from other mixture components. 3DGS-Avatar applies such a loss only at
-(noisy) training poses. This is our main result: lower drift in all 28 paired comparisons on two real datasets.
+(noisy) training poses. The isometry loss cuts tears; prior poses add a consistent extra drift reduction: lower drift in all 28 paired comparisons on two real datasets.
 \item \textbf{Analysis (\cref{prop:lbs,prop:dqs,prop:blend}).} The candy-wrapper collapse of mesh
 skinning~\cite{dqs}, written per Gaussian as a closed form for $\det M$, and a volume floor for the LBS/DQS blend.
 Both are checked on trained avatars.
@@ -337,8 +337,8 @@ re-running two variants changed PSNR by at most 0.03\,dB.
 DQS alone (A1) does not help. Drift: Supp.\ Fig.~S4.}\label{fig:motion}
 \end{figure}
 
-\textbf{Cost.} Synthetic 3.31 GPU-h; People-Snapshot 7.3; ZJU-MoCap 10.7 on a T4; later checks 143 training runs /
-11.53 GPU-h on the 4060 Ti. Peak 1.5\,GB in training, 3.45\,GB in any step; 470--600 FPS; 10--18k Gaussians.
+\textbf{Cost.} Synthetic 3.31 GPU-h; People-Snapshot 7.3; ZJU-MoCap 10.7 on a T4; later checks 168 training runs /
+13.26 GPU-h on the 4060 Ti. Peak 1.5\,GB in training, 3.45\,GB in any step; 470--600 FPS; 10--18k Gaussians.
 
 \section{Ablations and Discussion}\label{sec:ablations}
 \textbf{C1 alone (B0$\to$A1)} is free in image quality ($-0.05$\,dB) and fixes volume exactly, but raises joint
@@ -383,8 +383,8 @@ learned $\beta$ go below both, down to 0.0001 and 0.069, close to LBS (0.000 and
 Over 3 seeds: PSNR $33.12\pm0.03$, joint Chamfer $1.300\pm0.007$ (B0: $33.17\pm0.05$, $1.201\pm0.011$); People-Snapshot
 $31.61\pm0.01$\,dB / $0.2\%$ tears (B0: $31.61\pm0.08$ / $1.9\%$). Median drift: 0.041 for \fm, 0.028 for A6, 0.049 for B0.
 
-\textbf{Where the accuracy cost comes from (post hoc, Supp.~Table~S8).} A6fd (no geom.\ grads) and A6fl (reg.\ after
-densification), rule fixed beforehand: neither passes. A6fd nearly matches B0 in joint Chamfer (1.221 vs 1.212\,cm)
+\textbf{Where the accuracy cost comes from (post hoc, Supp.~Table~S8).} A6fd (no geom.\ grads), A6fl (reg.\ after
+densification) and A6fs (geom.\ detached until then), rules fixed beforehand: none passes. A6fd nearly matches B0 in joint Chamfer (1.221 vs 1.212\,cm)
 but keeps only about a third of the tear cut. Tear gain and accuracy cost share one mechanism, so \fm\ stays final.
 
 \textbf{Clothed truth, and captured motion.} On one CAPE subject~\cite{cape}, kept out of the averages, DQS is
@@ -395,7 +395,7 @@ but keeps only about a third of the tear cut. Tear gain and accuracy cost share 
 \section{Limitations}
 Real video has no 3D ground truth, so the accuracy cost is measured on synthetic data. The clothed comparison is one
 subject; AMASS was used only for testing. \Cref{prop:blend} covers one bending joint, not several around one Gaussian.
-\fm\ has not yet been re-run on ZJU-MoCap (B0--A7 were).
+\fm\ has not yet been re-run on ZJU-MoCap (B0--A7 were), and ZJU-MoCap uses one seed.
 
 \section{Conclusion}
 Regularising at poses the video never shows cuts tears $4$--$5.8\times$ on three datasets, at the same image quality,
@@ -404,7 +404,7 @@ Holding the blend at $\beta=\tfrac12$ and tolerating 20\% stretch recovers part 
 LBS collapses at a twist, DQS removes that, and the fixed blend never drops below a quarter of the volume between two
 bones. Scripts, CSVs and a notebook recompute these numbers without a GPU.
 
-\enlargethispage{2\baselineskip}
+\enlargethispage{3\baselineskip}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
